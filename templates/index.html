@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ransomware-Ready Backup Checker</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<main>
+  <h1>🛡️ Ransomware-Ready Backup Checker <small>v1</small></h1>
+  <p class="warning"><strong>Defensive use only.</strong> Only check backups you own
+  or have written permission to test. This tool only reads and hashes files —
+  it never changes your backup. A backup is only real if it is recent, on a
+  different drive, and restores correctly: ransomware encrypts every drive it
+  can reach.</p>
+
+  {% if message %}<p class="message">{{ message }}</p>{% endif %}
+
+  <form action="{{ url_for('do_check') }}" method="post" class="card">
+    <label>Source folder (the original files)</label>
+    <input type="text" name="source" value="{{ source }}" placeholder="/path/to/source" required>
+    <label>Backup folder (the copy to check)</label>
+    <input type="text" name="backup" value="{{ backup }}" placeholder="/path/to/backup" required>
+    <label>Max age in days before a backup counts as stale</label>
+    <input type="text" name="max_age_days" value="7">
+    <button type="submit">Check backup</button>
+  </form>
+
+  <form action="{{ url_for('do_manifest') }}" method="post" class="card">
+    <label>Create a SHA-256 manifest for a backup folder</label>
+    <input type="text" name="backup" value="{{ backup }}" placeholder="/path/to/backup" required>
+    <button type="submit">Create manifest</button>
+  </form>
+
+  {% if result %}
+  <section class="card">
+    <h2>Status: {{ result.status.upper() }} — Score: {{ result.score }}/100</h2>
+    <p class="sub">{{ result.source }} → {{ result.backup }}</p>
+    <table>
+      <tr><th>Check</th><th>Status</th><th>Evidence</th><th>Fix</th></tr>
+      {% for c in result.checks %}
+      <tr>
+        <td><strong>{{ c.title }}</strong><br><small>{{ c.title_fr }} · {{ c.severity }} · -{{ c.weight }}</small></td>
+        <td>{% if not c.applicable %}n/a{% elif c.passed %}<span class="pass">PASS</span>{% else %}<span class="fail">FAIL</span>{% endif %}</td>
+        <td>{{ c.evidence }}<br><small>Fix: {{ c.fix }}</small></td>
+        <td>{% if not c.passed and c.applicable %}Fix needed{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </table>
+    <p><a href="{{ url_for('report', check_id=result.id) }}">View report</a> ·
+       <a href="{{ url_for('report', check_id=result.id, format='md') }}">Download Markdown report</a></p>
+  </section>
+  {% endif %}
+
+  {% if history %}
+  <section class="card">
+    <h2>Recent checks</h2>
+    <ul>
+      {% for h in history %}
+      <li><a href="{{ url_for('report', check_id=h.id) }}">#{{ h.id }} — {{ h.backup }} — {{ h.status.upper() }} {{ h.score }}/100</a> <small>{{ h.created_at }}</small></li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  <footer class="signature"><img src="{{ url_for('static', filename='signature.svg') }}" alt="Signature — KADIM Mohamed"><p>BY: KADIM Mohamed</p></footer>
+</main>
+</body>
+</html>

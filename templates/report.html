@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Backup Report #{{ check.id }}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<main>
+  <h1>🛡️ Backup Check Report #{{ check.id }}</h1>
+  <p class="warning"><strong>Defensive use only.</strong> Only check backups you own
+  or have written permission to test.</p>
+  <section class="card">
+    <p><strong>Source:</strong> {{ check.source }}</p>
+    <p><strong>Backup:</strong> {{ check.backup }}</p>
+    <p><strong>Status:</strong> {{ check.status.upper() }}</p>
+    <p><strong>Score:</strong> {{ check.score }}/100</p>
+    <p><strong>Date:</strong> {{ check.created_at }}</p>
+    <table>
+      <tr><th>Check</th><th>Status</th><th>Evidence</th><th>Fix</th></tr>
+      {% for c in check.checks %}
+      <tr>
+        <td><strong>{{ c.title }}</strong><br><small>{{ c.title_fr }}</small></td>
+        <td>{% if not c.applicable %}n/a{% elif c.passed %}<span class="pass">PASS</span>{% else %}<span class="fail">FAIL</span>{% endif %}</td>
+        <td>{{ c.evidence }}<br><small>Fix: {{ c.fix }}</small></td>
+        <td>{{ c.severity }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+    <p><a href="{{ url_for('report', check_id=check.id, format='md') }}">Download Markdown report</a> ·
+       <a href="{{ url_for('index') }}">Back to checker</a></p>
+  </section>
+  <footer class="signature"><img src="{{ url_for('static', filename='signature.svg') }}" alt="Signature — KADIM Mohamed"><p>BY: KADIM Mohamed</p></footer>
+</main>
+</body>
+</html>
